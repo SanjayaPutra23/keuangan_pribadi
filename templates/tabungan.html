@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Custom Scrollbar agar terlihat modern */
+    .goals-scroll-container {
+        max-height: 80vh; /* Tinggi maksimal 80% layar */
+        overflow-y: auto; /* Munculkan scrollbar jika konten panjang */
+        padding-right: 10px; /* Jarak biar scrollbar gak nempel konten */
+    }
+
+    /* Mempercantik Scrollbar (Webkit Browsers: Chrome, Edge, Safari) */
+    .goals-scroll-container::-webkit-scrollbar {
+        width: 8px;
+    }
+    .goals-scroll-container::-webkit-scrollbar-track {
+        background: #f1f1f1; 
+        border-radius: 10px;
+    }
+    .goals-scroll-container::-webkit-scrollbar-thumb {
+        background: #ced4da; 
+        border-radius: 10px;
+    }
+    .goals-scroll-container::-webkit-scrollbar-thumb:hover {
+        background: #adb5bd; 
+    }
+</style>
+
+<div class="row animate-fade-in">
+    
+    <div class="col-md-4 mb-4">
+        <div class="sticky-top" style="top: 20px; z-index: 1;">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white pt-4 px-4 border-0">
+                    <h5 class="fw-bold text-dark"><i class="fas fa-bullseye text-danger me-2"></i>Target Baru</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">NAMA TARGET</label>
+                            <input type="text" name="nama_tujuan" class="form-control bg-light" placeholder="Misal: Beli Laptop" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">BUTUH DANA (Rp)</label>
+                            <input type="number" name="target_rupiah" class="form-control bg-light" placeholder="0" required>
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100 fw-bold py-2 rounded-3">Buat Target</button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="alert alert-info border-0 shadow-sm rounded-4 mt-3">
+                <small><i class="fas fa-info-circle me-1"></i> <strong>Tips:</strong> Sisihkan minimal 20% dari pemasukan bulanan Anda untuk menabung.</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="goals-scroll-container">
+            <div class="row g-3">
+                {% for g in goals %}
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <h5 class="fw-bold mb-1">{{ g.nama_tujuan }}</h5>
+                                    <small class="text-muted">
+                                        Terkumpul: <span class="text-success fw-bold">Rp {{ "{:,.0f}".format(g.terkumpul) }}</span> 
+                                        dari Rp {{ "{:,.0f}".format(g.target_rupiah) }}
+                                    </small>
+                                </div>
+                                <a href="{{ url_for('hapus_tabungan', id=g.id) }}" class="text-muted" onclick="return confirm('Hapus target ini?')"><i class="fas fa-trash"></i></a>
+                            </div>
+
+                            <div class="progress mb-3" style="height: 15px; border-radius: 10px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                                     role="progressbar" style="width: {{ g.persen }}%">
+                                     {{ "{:.0f}".format(g.persen) }}%
+                                </div>
+                            </div>
+
+                            <form action="{{ url_for('setor_tabungan', id=g.id) }}" method="POST" class="d-flex gap-2">
+                                <input type="number" name="nominal" class="form-control form-control-sm" placeholder="Masukan nominal setor..." required>
+                                <button type="submit" class="btn btn-sm btn-outline-success fw-bold px-3">
+                                    <i class="fas fa-plus-circle me-1"></i> Setor
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12 text-center py-5 text-muted">
+                    <i class="fas fa-piggy-bank fa-3x mb-3 opacity-25"></i>
+                    <p>Belum ada target tabungan.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

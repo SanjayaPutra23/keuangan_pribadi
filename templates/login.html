@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Administrator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            /* Background Gradient ala "Money" (Hijau Gelap ke Emas/Mewah) */
+            background: linear-gradient(135deg, #0f3443 0%, #34e89e 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+        }
+
+        .card-login {
+            border: none;
+            border-radius: 20px;
+            /* Efek Glassmorphism (Transparan dikit biar nyatu sama background) */
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            position: relative;
+            overflow: visible; /* Penting biar animasi bisa nongol keluar card */
+            margin-top: 50px; /* Kasih ruang buat animasi di atas */
+        }
+
+        /* Posisi Animasi Lottie (Nangkring di atas card) */
+        .lottie-container {
+            width: 200px;
+            height: 200px;
+            position: absolute;
+            top: -100px; /* Geser ke atas keluar dari card */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            /* Opsional: kasih shadow di animasinya biar makin pop */
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.1));
+        }
+
+        .card-body {
+            margin-top: 70px; /* Dorong konten ke bawah biar gak ketutup animasi */
+        }
+
+        h3 {
+            color: #0f3443;
+            font-weight: 700;
+        }
+
+        .form-control {
+            background-color: #f0f7f4;
+            border: 2px solid #e1e9e6;
+            border-radius: 12px;
+            padding: 12px;
+            transition: 0.3s;
+        }
+
+        .form-control:focus {
+            background-color: #fff;
+            border-color: #34e89e; /* Warna Hijau Uang saat diklik */
+            box-shadow: 0 0 0 4px rgba(52, 232, 158, 0.1);
+        }
+
+        .btn-money {
+            background: linear-gradient(to right, #11998e, #38ef7d);
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            box-shadow: 0 5px 15px rgba(56, 239, 125, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .btn-money:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(56, 239, 125, 0.6);
+            background: linear-gradient(to right, #0e857b, #2dd16c);
+        }
+
+        .text-muted-custom {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card-login">
+        
+        <div class="lottie-container">
+            <lottie-player 
+                src="{{ url_for('static', filename='js/Wallet.json') }}"
+                background="transparent" 
+                speed="0.5" 
+                loop 
+                autoplay>
+            </lottie-player>
+        </div>
+
+        <div class="card-body text-center">
+            <h3>Admin Keuangan</h3>
+            <p class="text-muted-custom mb-4">Kelola keuangan dengan bijak.</p>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-danger py-2 text-small shadow-sm border-0">
+                            <i class="fas fa-exclamation-circle"></i> {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+                <div class="mb-3 text-start">
+                    <label class="form-label fw-bold text-success small">USERNAME</label>
+                    <input type="text" name="username" class="form-control" placeholder="Masukkan Username" required>
+                </div>
+                <div class="mb-4 text-start">
+                    <label class="form-label fw-bold text-success small">PASSWORD</label>
+                    <input type="password" name="password" class="form-control" placeholder="Masukkan Password" required>
+                </div>
+                <button type="submit" class="btn btn-money w-100">MASUK SEKARANG</button>
+            </form>
+
+            <div class="mt-4">
+                <small class="text-muted-custom">&copy; 2026 Financial System</small>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

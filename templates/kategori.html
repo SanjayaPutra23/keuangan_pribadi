@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* --- CUSTOM CSS KATEGORI --- */
+    
+    .form-card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        background: white;
+        transition: 0.3s;
+    }
+    
+    .list-card {
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        background: white;
+        overflow: hidden;
+    }
+
+    /* Tab Navigasi Modern */
+    .nav-tabs {
+        border-bottom: 2px solid #f1f3f5;
+    }
+    .nav-tabs .nav-link {
+        border: none;
+        color: #adb5bd;
+        font-weight: 600;
+        padding: 15px 25px;
+        transition: 0.3s;
+        border-bottom: 2px solid transparent;
+    }
+    .nav-tabs .nav-link:hover {
+        color: #495057;
+    }
+    .nav-tabs .nav-link.active {
+        color: #0d6efd;
+        background: transparent;
+        border-bottom: 2px solid #0d6efd;
+    }
+
+    /* List Item Styling */
+    .list-group-item {
+        border: none;
+        border-bottom: 1px solid #f1f3f5;
+        padding: 15px 20px;
+        transition: 0.2s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .list-group-item:last-child { border-bottom: none; }
+    .list-group-item:hover {
+        background-color: #f8f9fa;
+        transform: translateX(5px);
+    }
+
+    /* Ikon Kategori */
+    .cat-icon {
+        width: 40px; height: 40px;
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.2rem;
+        margin-right: 15px;
+    }
+    .bg-soft-success { background-color: rgba(56, 239, 125, 0.15); color: #11998e; }
+    .bg-soft-danger { background-color: rgba(255, 65, 108, 0.15); color: #ff4b2b; }
+
+    /* Tombol Aksi Kecil */
+    .btn-icon {
+        width: 32px; height: 32px;
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        transition: 0.2s;
+        border: 1px solid #eee;
+    }
+    .btn-icon:hover { background-color: #e9ecef; }
+    .btn-icon.delete:hover { background-color: #fee2e2; border-color: #fee2e2; color: #dc3545; }
+    .btn-icon.edit:hover { background-color: #e0f2fe; border-color: #e0f2fe; color: #0ea5e9; }
+
+</style>
+
+<div class="row g-4 animate-fade-in">
+    
+    <div class="col-md-4">
+        <div class="form-card sticky-top" style="top: 90px; z-index: 1;">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-dark mb-4">
+                    <i class="fas fa-plus-circle text-primary me-2"></i>Tambah Kategori
+                </h5>
+                
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">NAMA KATEGORI</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-tag text-muted"></i></span>
+                            <input type="text" name="nama_kategori" class="form-control bg-light border-start-0" placeholder="Contoh: Pulsa, Investasi..." required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted">TIPE</label>
+                        <div class="d-grid gap-2">
+                            <input type="radio" class="btn-check" name="tipe" id="tipeMasuk" value="pemasukan" checked>
+                            <label class="btn btn-outline-success text-start ps-3" for="tipeMasuk">
+                                <i class="fas fa-arrow-down me-2"></i> Pemasukan
+                            </label>
+
+                            <input type="radio" class="btn-check" name="tipe" id="tipeKeluar" value="pengeluaran">
+                            <label class="btn btn-outline-danger text-start ps-3" for="tipeKeluar">
+                                <i class="fas fa-arrow-up me-2"></i> Pengeluaran
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 fw-bold py-2 rounded-3">
+                        Simpan Kategori
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="list-card h-100">
+            <div class="card-header bg-white p-0 border-0">
+                <ul class="nav nav-tabs nav-fill" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-pengeluaran">
+                            <i class="fas fa-shopping-cart me-2"></i>Pengeluaran
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-pemasukan">
+                            <i class="fas fa-wallet me-2"></i>Pemasukan
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="tab-content">
+                    
+                    <div class="tab-pane fade show active" id="tab-pengeluaran">
+                        <div class="list-group list-group-flush">
+                            {% set ns = namespace(found=false) %}
+                            {% for k in kategori if k.tipe == 'pengeluaran' %}
+                                {% set ns.found = true %}
+                                <div class="list-group-item">
+                                    <div class="d-flex align-items-center">
+                                        <div class="cat-icon bg-soft-danger">
+                                            <i class="fas fa-arrow-up"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 fw-bold text-dark">{{ k.nama_kategori }}</h6>
+                                            <small class="text-muted">Expense</small>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-icon edit text-muted" 
+                                                data-bs-toggle="modal" data-bs-target="#editModal"
+                                                data-id="{{ k.id }}" data-nama="{{ k.nama_kategori }}" data-tipe="{{ k.tipe }}">
+                                            <i class="fas fa-pen fa-sm"></i>
+                                        </button>
+                                        <a href="{{ url_for('hapus_kategori', id=k.id) }}" 
+                                           class="btn btn-icon delete text-muted"
+                                           onclick="return confirm('Hapus kategori ini? Data transaksi terkait mungkin ikut terhapus/kosong.')">
+                                            <i class="fas fa-trash fa-sm"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                            
+                            {% if not ns.found %}
+                            <div class="text-center py-5">
+                                <i class="fas fa-inbox fa-3x text-light mb-3"></i>
+                                <p class="text-muted">Belum ada kategori pengeluaran.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="tab-pemasukan">
+                        <div class="list-group list-group-flush">
+                            {% set ns_masuk = namespace(found=false) %}
+                            {% for k in kategori if k.tipe == 'pemasukan' %}
+                                {% set ns_masuk.found = true %}
+                                <div class="list-group-item">
+                                    <div class="d-flex align-items-center">
+                                        <div class="cat-icon bg-soft-success">
+                                            <i class="fas fa-arrow-down"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 fw-bold text-dark">{{ k.nama_kategori }}</h6>
+                                            <small class="text-muted">Income</small>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-icon edit text-muted" 
+                                                data-bs-toggle="modal" data-bs-target="#editModal"
+                                                data-id="{{ k.id }}" data-nama="{{ k.nama_kategori }}" data-tipe="{{ k.tipe }}">
+                                            <i class="fas fa-pen fa-sm"></i>
+                                        </button>
+                                        <a href="{{ url_for('hapus_kategori', id=k.id) }}" 
+                                           class="btn btn-icon delete text-muted"
+                                           onclick="return confirm('Hapus kategori ini?')">
+                                            <i class="fas fa-trash fa-sm"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+
+                            {% if not ns_masuk.found %}
+                            <div class="text-center py-5">
+                                <i class="fas fa-inbox fa-3x text-light mb-3"></i>
+                                <p class="text-muted">Belum ada kategori pemasukan.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow" style="border-radius: 15px;">
+            <div class="modal-header bg-light border-0">
+                <h6 class="modal-title fw-bold">Edit Kategori</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editForm" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Nama Kategori</label>
+                        <input type="text" name="nama_kategori" id="edit_nama" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Tipe</label>
+                        <select name="tipe" id="edit_tipe" class="form-select">
+                            <option value="pemasukan">Pemasukan</option>
+                            <option value="pengeluaran">Pengeluaran</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-3">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Script untuk Modal Edit
+    const editModal = document.getElementById('editModal');
+    editModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        const id = button.getAttribute('data-id');
+        const nama = button.getAttribute('data-nama');
+        const tipe = button.getAttribute('data-tipe');
+
+        document.getElementById('edit_nama').value = nama;
+        document.getElementById('edit_tipe').value = tipe;
+        document.getElementById('editForm').action = '/kategori/edit/' + id;
+    });
+</script>
+{% endblock %}

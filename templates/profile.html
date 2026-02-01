@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .animate-up { animation: slideUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+    .profile-card { border: none; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.08); background: white; overflow: hidden; }
+    .profile-header { background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%); padding: 40px 20px; text-align: center; color: white; }
+    
+    .avatar-circle {
+        width: 120px; height: 120px; background: rgba(255,255,255,0.2);
+        border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 15px; border: 4px solid rgba(255,255,255,0.5);
+        overflow: hidden; object-fit: cover;
+    }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-circle i { font-size: 4rem; color: rgba(255,255,255,0.7); }
+
+    .input-wrapper { border: 2px solid #e9ecef; border-radius: 12px; display: flex; align-items: center; padding-left: 15px; background: #fff; }
+    .input-wrapper:focus-within { border-color: #0d6efd; box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.1); }
+    .form-control { border: none; padding: 12px; }
+    .form-control:focus { box-shadow: none; }
+    .text-label { font-size: 0.85rem; font-weight: 700; color: #6c757d; margin-bottom: 8px; text-transform: uppercase; display: block; }
+</style>
+
+<div class="row justify-content-center animate-up">
+    <div class="col-md-6 col-lg-5">
+        <div class="card profile-card">
+            
+            <form method="POST" enctype="multipart/form-data">
+                
+                <div class="profile-header">
+                    <div class="avatar-circle position-relative">
+                        {% if user.profile_pic %}
+                            <img id="avatarPreview" src="{{ url_for('static', filename='uploads/' + user.profile_pic) }}">
+                        {% else %}
+                            <img id="avatarPreview" src="" style="display: none;">
+                            <i id="defaultIcon" class="fas fa-user"></i>
+                        {% endif %}
+                    </div>
+                    
+                    <h4 class="fw-bold mb-0">Pengaturan Akun</h4>
+                    
+                    <div class="mt-3">
+                        <label for="fotoInput" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                            <i class="fas fa-camera me-1"></i> Ganti Foto
+                        </label>
+                        <input type="file" name="foto" id="fotoInput" class="d-none" accept="image/*" onchange="previewImage(this)">
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <div class="mb-4">
+                        <label class="text-label">Username</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-user text-muted"></i>
+                            <input type="text" name="username" class="form-control" value="{{ user.username }}" required>
+                        </div>
+                    </div>
+
+                    <hr class="my-4 text-muted opacity-25">
+                    
+                    <h6 class="fw-bold text-primary mb-3"><i class="fas fa-lock me-2"></i>Ganti Password (Opsional)</h6>
+
+                    <div class="mb-3">
+                        <label class="text-label">Password Lama</label>
+                        <div class="input-wrapper bg-light">
+                            <i class="fas fa-key text-muted"></i>
+                            <input type="password" name="password_lama" class="form-control bg-light" placeholder="Wajib isi jika ingin ganti password...">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="text-label">Password Baru</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-lock text-muted"></i>
+                            <input type="password" name="password_baru" class="form-control" placeholder="Password baru...">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 fw-bold shadow-sm">
+                        <i class="fas fa-save me-2"></i>Simpan Perubahan
+                    </button>
+                    
+                    <div class="text-center mt-3">
+                         <a href="{{ url_for('dashboard') }}" class="text-decoration-none text-muted small">Kembali ke Dashboard</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Script Sederhana untuk Preview Gambar sebelum di-upload
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            var reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const preview = document.getElementById('avatarPreview');
+                const icon = document.getElementById('defaultIcon');
+                
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+                if(icon) icon.style.display = 'none';
+            }
+            
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+{% endblock %}

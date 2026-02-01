@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row animate-fade-in justify-content-center">
+    <div class="col-lg-8">
+        
+        <div class="text-center mb-5">
+            <h2 class="fw-bold text-dark">Kalkulator Mimpi 🧮</h2>
+            <p class="text-muted">Hitung strategi menabung untuk mewujudkan barang impianmu.</p>
+        </div>
+
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="card-header bg-white border-bottom-0 p-2">
+                <ul class="nav nav-pills nav-fill" id="pills-tab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-bold py-3" id="pills-waktu-tab" data-bs-toggle="pill" data-bs-target="#pills-waktu" type="button">
+                            <i class="fas fa-hourglass-half me-2"></i>Hitung Waktu
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold py-3" id="pills-target-tab" data-bs-toggle="pill" data-bs-target="#pills-target" type="button">
+                            <i class="fas fa-bullseye me-2"></i>Hitung Cicilan
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card-body p-4 p-md-5 bg-light">
+                <div class="tab-content" id="pills-tabContent">
+                    
+                    <div class="tab-pane fade show active" id="pills-waktu" role="tabpanel">
+                        <h5 class="fw-bold mb-4 text-dark">Kapan impian saya tercapai?</h5>
+                        
+                        <div class="mb-3">
+                            <label class="fw-bold text-muted small">NAMA BARANG / IMPIAN</label>
+                            <input type="text" id="namaBarang1" class="form-control form-control-lg border-0 shadow-sm" placeholder="Misal: iPhone 15 Pro">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="fw-bold text-muted small">HARGA BARANG (Rp)</label>
+                            <input type="number" id="hargaBarang" class="form-control form-control-lg border-0 shadow-sm" placeholder="Misal: 20000000">
+                        </div>
+                        <div class="mb-3">
+                            <label class="fw-bold text-muted small">TABUNGAN AWAL (Rp) - Opsional</label>
+                            <input type="number" id="tabunganAwal" class="form-control form-control-lg border-0 shadow-sm" placeholder="0">
+                        </div>
+                        <div class="mb-4">
+                            <label class="fw-bold text-muted small">KEMAMPUAN NABUNG PER BULAN (Rp)</label>
+                            <input type="number" id="nabungPerBulan" class="form-control form-control-lg border-0 shadow-sm" placeholder="Misal: 1000000">
+                        </div>
+
+                        <button onclick="hitungWaktu()" class="btn btn-primary w-100 py-3 fw-bold shadow-sm mb-4">
+                            Hitung Durasi <i class="fas fa-calculator ms-2"></i>
+                        </button>
+
+                        <div id="hasilWaktu" class="alert alert-success border-0 shadow-sm rounded-3 d-none">
+                            <h4 class="fw-bold mb-2"><i class="fas fa-check-circle me-2"></i>Hasil Estimasi:</h4>
+                            <p class="mb-0" id="teksHasilWaktu">
+                                Kamu butuh waktu ...
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pills-target" role="tabpanel">
+                        <h5 class="fw-bold mb-4 text-dark">Harus nabung berapa per bulan?</h5>
+                        
+                        <div class="mb-3">
+                            <label class="fw-bold text-muted small">NAMA BARANG / IMPIAN</label>
+                            <input type="text" id="namaBarang2" class="form-control form-control-lg border-0 shadow-sm" placeholder="Misal: Liburan ke Jepang">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="fw-bold text-muted small">HARGA BARANG (Rp)</label>
+                            <input type="number" id="targetHarga" class="form-control form-control-lg border-0 shadow-sm" placeholder="Misal: 25000000">
+                        </div>
+                        <div class="mb-4">
+                            <label class="fw-bold text-muted small">INGIN TERCAPAI DALAM (BULAN)</label>
+                            <input type="number" id="targetWaktu" class="form-control form-control-lg border-0 shadow-sm" placeholder="Misal: 12 (1 Tahun)">
+                        </div>
+
+                        <button onclick="hitungTarget()" class="btn btn-warning text-white w-100 py-3 fw-bold shadow-sm mb-4">
+                            Hitung Cicilan Nabung <i class="fas fa-calculator ms-2"></i>
+                        </button>
+
+                        <div id="hasilTarget" class="alert alert-warning border-0 shadow-sm rounded-3 d-none">
+                            <h4 class="fw-bold mb-2"><i class="fas fa-lightbulb me-2"></i>Strategi Nabung:</h4>
+                            <p class="mb-0" id="teksHasilTarget">
+                                Kamu harus menyisihkan ...
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // FUNGSI 1: Hitung Waktu
+    function hitungWaktu() {
+        let nama = document.getElementById('namaBarang1').value;
+        let harga = parseFloat(document.getElementById('hargaBarang').value) || 0;
+        let awal = parseFloat(document.getElementById('tabunganAwal').value) || 0;
+        let perBulan = parseFloat(document.getElementById('nabungPerBulan').value) || 0;
+        
+        // Default nama jika kosong
+        if (!nama) nama = "impianmu";
+
+        if (harga <= 0 || perBulan <= 0) {
+            alert("Mohon isi Harga dan Kemampuan Nabung dengan benar!");
+            return;
+        }
+
+        let sisaTarget = harga - awal;
+        if (sisaTarget <= 0) {
+            alert("Uang kamu sudah cukup kok!");
+            return;
+        }
+
+        let bulanButuh = Math.ceil(sisaTarget / perBulan);
+        let tahun = Math.floor(bulanButuh / 12);
+        let sisaBulan = bulanButuh % 12;
+
+        let teksTahun = tahun > 0 ? `${tahun} Tahun ` : "";
+        let teksBulan = sisaBulan > 0 ? `${sisaBulan} Bulan` : "";
+        if (tahun > 0 && sisaBulan === 0) teksBulan = ""; 
+
+        let durasiLengkap = (teksTahun + teksBulan).trim();
+        if (durasiLengkap === "") durasiLengkap = "kurang dari 1 bulan";
+
+        // Update Text Hasil
+        let htmlHasil = `Untuk membeli <strong>${nama}</strong>, kamu butuh waktu <strong class="fs-4">${bulanButuh}</strong> bulan (${durasiLengkap}).`;
+        document.getElementById('teksHasilWaktu').innerHTML = htmlHasil;
+        
+        let hasilDiv = document.getElementById('hasilWaktu');
+        hasilDiv.classList.remove('d-none');
+        hasilDiv.classList.add('animate-fade-in');
+    }
+
+    // FUNGSI 2: Hitung Target
+    function hitungTarget() {
+        let nama = document.getElementById('namaBarang2').value;
+        let harga = parseFloat(document.getElementById('targetHarga').value) || 0;
+        let bulan = parseFloat(document.getElementById('targetWaktu').value) || 0;
+
+        // Default nama jika kosong
+        if (!nama) nama = "impianmu";
+
+        if (harga <= 0 || bulan <= 0) {
+            alert("Mohon isi Harga dan Waktu dengan benar!");
+            return;
+        }
+
+        let perBulan = harga / bulan;
+        
+        // Format Rupiah
+        let formatRupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(perBulan);
+
+        // Update Text Hasil
+        let htmlHasil = `Untuk mendapatkan <strong>${nama}</strong> dalam ${bulan} bulan, kamu harus nabung <strong class="fs-3 text-dark">${formatRupiah}</strong> per bulan.`;
+        document.getElementById('teksHasilTarget').innerHTML = htmlHasil;
+
+        let hasilDiv = document.getElementById('hasilTarget');
+        hasilDiv.classList.remove('d-none');
+        hasilDiv.classList.add('animate-fade-in');
+    }
+</script>
+{% endblock %}

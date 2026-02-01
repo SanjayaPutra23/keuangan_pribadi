@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Styling khusus agar progress bar terlihat modern */
+    .progress-bar-striped { background-size: 1rem 1rem; }
+</style>
+
+<div class="row animate-fade-in">
+    <div class="col-md-4 mb-4">
+        <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 20px;">
+            <div class="card-header bg-white pt-4 px-4 border-0">
+                <h5 class="fw-bold text-dark"><i class="fas fa-book text-warning me-2"></i>Catat Baru</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">NAMA ORANG</label>
+                        <input type="text" name="nama" class="form-control bg-light" placeholder="Contoh: Budi" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">JENIS</label>
+                        <select name="tipe" class="form-select bg-light">
+                            <option value="hutang">Hutang (Saya Pinjam)</option>
+                            <option value="piutang">Piutang (Saya Meminjamkan)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">TOTAL JUMLAH (Rp)</label>
+                        <input type="number" name="jumlah" class="form-control bg-light" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">JATUH TEMPO</label>
+                        <input type="date" name="jatuh_tempo" class="form-control bg-light" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">KETERANGAN</label>
+                        <textarea name="keterangan" class="form-control bg-light" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100 fw-bold text-white rounded-3">Simpan Catatan</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="row g-3">
+            {% for d in debts %}
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 {{ 'opacity-75 bg-light' if d.status == 'lunas' else '' }}">
+                    <div class="card-body p-4">
+                        
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="d-flex align-items-center">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                     style="width: 45px; height: 45px; background: {{ '#ffebee' if d.tipe == 'hutang' else '#e8f5e9' }};">
+                                    <i class="fas {{ 'fa-arrow-down text-danger' if d.tipe == 'hutang' else 'fa-arrow-up text-success' }}"></i>
+                                </div>
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">{{ d.nama }}</h5>
+                                    <span class="badge rounded-pill {{ 'bg-danger' if d.tipe == 'hutang' else 'bg-success' }} mt-1" style="font-size: 0.7rem;">
+                                        {{ d.tipe | upper }}
+                                    </span>
+                                    <small class="text-muted ms-2"><i class="far fa-calendar-alt me-1"></i> Tempo: {{ d.jatuh_tempo }}</small>
+                                </div>
+                            </div>
+                            
+                            <div class="text-end">
+                                {% if d.status == 'lunas' %}
+                                    <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>LUNAS</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i>BELUM LUNAS</span>
+                                {% endif %}
+                                <div class="mt-1">
+                                    <a href="{{ url_for('hapus_hutang', id=d.id) }}" class="text-danger small text-decoration-none" onclick="return confirm('Hapus data ini?')">Hapus</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-1 small text-muted fw-bold">
+                            <span>Terbayar: Rp {{ "{:,.0f}".format(d.dibayar) }}</span>
+                            <span>Total: Rp {{ "{:,.0f}".format(d.jumlah) }}</span>
+                        </div>
+
+                        <div class="progress mb-3" style="height: 15px; border-radius: 8px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated {{ 'bg-success' if d.status == 'lunas' else 'bg-primary' }}" 
+                                 role="progressbar" 
+                                 style="width: {{ d.persen }}%">
+                                 {{ "{:.0f}".format(d.persen) }}%
+                            </div>
+                        </div>
+
+                        {% if d.status == 'belum' %}
+                        <form action="{{ url_for('bayar_cicilan', id=d.id) }}" method="POST" class="mt-3">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0 text-muted">Rp</span>
+                                <input type="number" name="nominal" class="form-control border-start-0" placeholder="Masukkan jumlah cicilan..." required max="{{ d.sisa }}">
+                                <button class="btn btn-outline-primary fw-bold" type="submit">
+                                    <i class="fas fa-paper-plane me-1"></i> Bayar
+                                </button>
+                            </div>
+                            <div class="form-text small text-end text-danger fw-bold">
+                                Sisa tagihan: Rp {{ "{:,.0f}".format(d.sisa) }}
+                            </div>
+                        </form>
+                        {% else %}
+                        <div class="alert alert-success py-2 mb-0 small text-center fw-bold rounded-3">
+                            <i class="fas fa-check-double me-2"></i> Alhamdulillah, tanggungan ini sudah selesai.
+                        </div>
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="fas fa-hand-holding-usd fa-3x mb-3 opacity-25"></i>
+                <p>Tidak ada catatan hutang/piutang saat ini.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

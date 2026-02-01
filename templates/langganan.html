@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row animate-fade-in">
+    <div class="col-md-4 mb-4">
+        <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 20px;">
+            <div class="card-header bg-white pt-4 px-4 border-0">
+                <h5 class="fw-bold text-dark"><i class="fas fa-file-invoice-dollar text-primary me-2"></i>Langganan Baru</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">NAMA LAYANAN</label>
+                        <input type="text" name="nama_layanan" class="form-control bg-light" placeholder="Contoh: Netflix, Kost, Wifi" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">BIAYA (Rp)</label>
+                        <input type="number" name="biaya" class="form-control bg-light" placeholder="0" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="small fw-bold text-muted">SIKLUS</label>
+                            <select name="siklus" class="form-select bg-light">
+                                <option value="bulanan">Bulanan</option>
+                                <option value="tahunan">Tahunan</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="small fw-bold text-muted">TGL TAGIHAN</label>
+                            <input type="number" name="tanggal_tagihan" class="form-control bg-light" placeholder="1-31" min="1" max="31" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="small fw-bold text-muted">KETERANGAN</label>
+                        <input type="text" name="keterangan" class="form-control bg-light" placeholder="Opsional...">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold rounded-3">Simpan</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        
+        <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center">
+            <div class="me-3 display-6"><i class="fas fa-coins"></i></div>
+            <div>
+                <h6 class="fw-bold mb-0">Total Beban Langganan</h6>
+                <small>Estimasi pengeluaran rutin kamu sekitar <strong class="text-dark">Rp {{ "{:,.0f}".format(total_bulanan) }} / bulan</strong>.</small>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            {% for s in subscriptions %}
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="fw-bold text-dark mb-0">{{ s.nama_layanan }}</h5>
+                            <a href="{{ url_for('hapus_langganan', id=s.id) }}" class="text-danger" onclick="return confirm('Hapus langganan ini?')" title="Stop Langganan">
+                                <i class="fas fa-times-circle"></i>
+                            </a>
+                        </div>
+                        
+                        <h4 class="fw-bold text-primary mb-1">Rp {{ "{:,.0f}".format(s.biaya) }}</h4>
+                        
+                        <div class="d-flex align-items-center gap-2 mt-2">
+                            <span class="badge bg-light text-dark border">
+                                <i class="fas fa-sync-alt me-1 text-muted"></i> {{ s.siklus | capitalize }}
+                            </span>
+                            <span class="badge bg-light text-dark border">
+                                <i class="far fa-calendar-alt me-1 text-muted"></i> Tgl {{ s.tanggal_tagihan }}
+                            </span>
+                        </div>
+                        
+                        {% if s.keterangan %}
+                        <p class="text-muted small mt-3 mb-0 border-top pt-2">
+                            <i class="fas fa-info-circle me-1"></i> {{ s.keterangan }}
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 text-center py-5 text-muted">
+                <i class="fas fa-receipt fa-3x mb-3 opacity-25"></i>
+                <p>Belum ada data langganan.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

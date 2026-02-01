@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css' rel='stylesheet' />
+
+<div class="card border-0 shadow-sm rounded-4 animate-fade-in">
+    <div class="card-header bg-white pt-4 px-4 border-0 d-flex justify-content-between align-items-center">
+        <h4 class="fw-bold text-dark m-0"><i class="fas fa-calendar-alt text-primary me-2"></i>Kalender Keuangan</h4>
+        <a href="{{ url_for('transaksi') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">List View</a>
+    </div>
+    <div class="card-body p-4">
+        <div id='calendar' style="min-height: 600px;"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js'></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek'
+            },
+            events: '/api/transaksi', // Ambil data dari route Python
+            eventDisplay: 'block',    // Tampilan kotak warna penuh
+            eventTimeFormat: { 
+                hour: '2-digit',
+                minute: '2-digit',
+                meridiem: false
+            }
+        });
+        calendar.render();
+    });
+</script>
+{% endblock %}

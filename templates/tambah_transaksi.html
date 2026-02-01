@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Animasi Masuk */
+    .animate-up {
+        animation: slideUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Style Form Card */
+    .form-card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.05);
+        background: white;
+        overflow: hidden;
+    }
+
+    /* Style Tombol Pilihan Tipe (Radio Button Custom) */
+    .type-selector .btn-check:checked + .btn-outline-success {
+        background-color: #11998e;
+        color: white;
+        border-color: #11998e;
+        box-shadow: 0 5px 15px rgba(17, 153, 142, 0.3);
+    }
+    .type-selector .btn-check:checked + .btn-outline-danger {
+        background-color: #ff416c;
+        color: white;
+        border-color: #ff416c;
+        box-shadow: 0 5px 15px rgba(255, 65, 108, 0.3);
+    }
+    .type-selector label {
+        border-width: 2px;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+    .type-selector label:hover {
+        transform: translateY(-2px);
+    }
+
+    /* Input Fields Styling */
+    .input-group-text {
+        background: transparent;
+        border-right: none;
+        color: #adb5bd;
+    }
+    .form-control, .form-select {
+        border-left: none;
+        padding: 12px;
+        font-size: 1rem;
+        color: #495057;
+    }
+    .form-control:focus, .form-select:focus {
+        box-shadow: none;
+        border-color: #ced4da;
+    }
+    
+    /* Wrapper agar border input menyatu */
+    .input-wrapper {
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        transition: 0.3s;
+    }
+    .input-wrapper:focus-within {
+        border-color: #38ef7d; /* Default Hijau */
+        box-shadow: 0 0 0 4px rgba(56, 239, 125, 0.1);
+    }
+    
+    /* Kelas tambahan untuk mengubah warna fokus saat Pengeluaran */
+    .theme-expense .input-wrapper:focus-within {
+        border-color: #ff416c;
+        box-shadow: 0 0 0 4px rgba(255, 65, 108, 0.1);
+    }
+</style>
+
+<div class="row justify-content-center animate-up">
+    <div class="col-lg-6 col-md-8">
+        
+        <div class="text-center mb-4">
+            <h3 class="fw-bold text-dark">Transaksi Baru</h3>
+            <p class="text-muted">Catat aliran dana Anda dengan detail.</p>
+        </div>
+
+        <div class="card form-card">
+            <div class="card-body p-4 p-md-5" id="formContainer">
+                
+                <form method="POST">
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted text-uppercase mb-3">Jenis Transaksi</label>
+                        <div class="d-flex gap-3 type-selector">
+                            <input type="radio" class="btn-check" name="tipe" id="tipeMasuk" value="pemasukan" checked onchange="updateTheme()">
+                            <label class="btn btn-outline-success flex-fill py-3 rounded-3" for="tipeMasuk">
+                                <i class="fas fa-arrow-down me-2"></i>Pemasukan
+                            </label>
+
+                            <input type="radio" class="btn-check" name="tipe" id="tipeKeluar" value="pengeluaran" onchange="updateTheme()">
+                            <label class="btn btn-outline-danger flex-fill py-3 rounded-3" for="tipeKeluar">
+                                <i class="fas fa-arrow-up me-2"></i>Pengeluaran
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted">Tanggal</label>
+                        <div class="input-group input-wrapper bg-white">
+                            <span class="input-group-text ps-3"><i class="fas fa-calendar-alt"></i></span>
+                            <input type="date" name="tanggal" class="form-control" required value="{{ today }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted">Kategori</label>
+                        <div class="input-group input-wrapper bg-white">
+                            <span class="input-group-text ps-3"><i class="fas fa-tags"></i></span>
+                            <select name="kategori_id" id="kategoriSelect" class="form-select" required>
+                                <option value="" disabled selected>Pilih Kategori...</option>
+                                {% for k in kategori %}
+                                <option value="{{ k.id }}" data-tipe="{{ k.tipe }}">{{ k.nama_kategori }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted">Nominal</label>
+                        <div class="input-group input-wrapper bg-white">
+                            <span class="input-group-text ps-3 fw-bold">Rp</span>
+                            <input type="number" name="jumlah" class="form-control fw-bold fs-5" placeholder="0" min="0" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold small text-muted">Keterangan (Opsional)</label>
+                        <div class="input-group input-wrapper bg-white">
+                            <span class="input-group-text ps-3"><i class="fas fa-pen"></i></span>
+                            <textarea name="keterangan" class="form-control" rows="2" placeholder="Contoh: Beli makan siang, Gaji bulan ini..."></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 py-3 fw-bold rounded-3 shadow-sm mt-2" style="transition: 0.3s;">
+                        <i class="fas fa-save me-2"></i>Simpan Transaksi
+                    </button>
+                    
+                    <a href="{{ url_for('transaksi') }}" class="btn btn-link w-100 text-muted mt-3 text-decoration-none">
+                        Batal & Kembali
+                    </a>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateTheme() {
+        const isExpense = document.getElementById('tipeKeluar').checked;
+        const formContainer = document.getElementById('formContainer');
+        const kategoriSelect = document.getElementById('kategoriSelect');
+        const options = kategoriSelect.options;
+
+        // 1. Ubah Tema Warna Border Fokus (Hijau/Merah)
+        if (isExpense) {
+            formContainer.classList.add('theme-expense');
+        } else {
+            formContainer.classList.remove('theme-expense');
+        }
+
+        // 2. Filter Dropdown Kategori
+        const selectedType = isExpense ? 'pengeluaran' : 'pemasukan';
+        let firstVisible = null;
+        
+        // Reset pilihan dulu
+        kategoriSelect.value = "";
+
+        for (let i = 0; i < options.length; i++) {
+            const opt = options[i];
+            const dataTipe = opt.getAttribute('data-tipe');
+
+            if (dataTipe) {
+                if (dataTipe === selectedType) {
+                    opt.style.display = 'block';
+                    if (!firstVisible) firstVisible = opt.value;
+                } else {
+                    opt.style.display = 'none';
+                }
+            }
+        }
+    }
+
+    // Set tanggal hari ini otomatis jika kosong
+    document.addEventListener("DOMContentLoaded", function() {
+        const dateInput = document.querySelector('input[name="tanggal"]');
+        if (!dateInput.value) {
+            dateInput.valueAsDate = new Date();
+        }
+        
+        // Jalankan filter kategori saat pertama kali load
+        updateTheme();
+    });
+</script>
+{% endblock %}

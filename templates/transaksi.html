@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* --- 1. STYLE BAWAAN (TAMPILAN WEB BIASA) --- */
+    .filter-card { background: white; border-radius: 15px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+    .table-card { background: white; border-radius: 15px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.05); overflow: hidden; }
+    .table thead th { background-color: #f8f9fa; color: #6c757d; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; border-bottom: 2px solid #e9ecef; padding: 15px; }
+    .table tbody td { padding: 15px; vertical-align: middle; color: #495057; font-size: 0.95rem; }
+    .table-hover tbody tr:hover { background-color: #f1f3f5; transition: 0.2s; }
+    
+    /* Badges & Colors */
+    .badge-pemasukan { background-color: rgba(56, 239, 125, 0.15); color: #11998e; padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+    .badge-pengeluaran { background-color: rgba(255, 65, 108, 0.15); color: #ff4b2b; padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+    .amount-plus { color: #11998e; font-weight: bold; }
+    .amount-minus { color: #ff4b2b; font-weight: bold; }
+    .btn-action { width: 35px; height: 35px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; transition: 0.3s; }
+    .btn-action:hover { transform: translateY(-3px); }
+
+    /* Style Input & Modal (Tetap Ada) */
+    .input-wrapper { border: 2px solid #e9ecef; border-radius: 12px; transition: 0.3s; overflow: hidden; background: white; }
+    .input-wrapper:focus-within { border-color: #0d6efd; box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.1); }
+    .input-group-text { background: transparent; border: none; color: #adb5bd; }
+    .form-control, .form-select { border: none; padding: 12px; font-size: 1rem; }
+    .form-control:focus, .form-select:focus { box-shadow: none; }
+
+    /* Modal Styles */
+    .modal-content { border: none; border-radius: 20px; overflow: hidden; }
+    .modal-header { background: #f8f9fa; border-bottom: 1px solid #eee; padding: 20px 25px; }
+    .modal-type-selector .btn-check:checked + .btn-outline-success { background-color: #11998e; color: white; border-color: #11998e; }
+    .modal-type-selector .btn-check:checked + .btn-outline-danger { background-color: #ff416c; color: white; border-color: #ff416c; }
+    .theme-expense .input-wrapper:focus-within { border-color: #ff416c; box-shadow: 0 0 0 4px rgba(255, 65, 108, 0.1); }
+    .theme-expense .btn-save-modal { background: #ff416c; border-color: #ff416c; }
+    .theme-income .input-wrapper:focus-within { border-color: #11998e; box-shadow: 0 0 0 4px rgba(17, 153, 142, 0.1); }
+    .theme-income .btn-save-modal { background: #11998e; border-color: #11998e; }
+
+    /* ============================================================ */
+    /* --- 2. CSS KHUSUS PRINT (LAPORAN) --- */
+    /* Kode ini HANYA aktif saat diprint, tidak mengganggu tampilan web */
+    /* ============================================================ */
+    @media print {
+        /* HILANGKAN Elemen Web (Sidebar, Tombol, Filter, Modal) */
+        .sidebar, .btn, form, .pagination, .modal, .alert, .filter-card, .d-flex.justify-content-between {
+            display: none !important;
+        }
+
+        /* ATUR Layout Kertas */
+        body {
+            background: white !important;
+            color: black !important;
+            -webkit-print-color-adjust: exact; /* Paksa cetak warna background badge */
+        }
+        .content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+        }
+
+        /* UBAH Tampilan Tabel menjadi Tabel Laporan Biasa */
+        .table-card {
+            box-shadow: none !important;
+            border: 1px solid #000 !important;
+            border-radius: 0 !important;
+        }
+        .table thead th {
+            background-color: #ddd !important;
+            color: #000 !important;
+            border: 1px solid #000;
+        }
+        .table tbody td {
+            border: 1px solid #000;
+        }
+
+        /* SEMBUNYIKAN Kolom Aksi (Icon Edit/Hapus jangan dicetak) */
+        th:last-child, td:last-child {
+            display: none !important;
+        }
+
+        /* MUNCULKAN KOP Laporan */
+        .print-header {
+            display: block !important;
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px double #000;
+        }
+    }
+
+    /* Sembunyikan KOP saat di layar biasa */
+    .print-header { display: none; }
+</style>
+
+<div class="print-header">
+    <h2 class="fw-bold text-uppercase mb-1">Laporan Keuangan Pribadi</h2>
+    <p class="mb-0 fs-5">User: {{ session['username'] }}</p>
+    <p class="mb-0">
+        Periode: 
+        {% if request.args.get('start_date') %}
+            {{ request.args.get('start_date') }} s/d {{ request.args.get('end_date') }}
+        {% else %}
+            Semua Riwayat Transaksi
+        {% endif %}
+    </p>
+    <p class="small text-muted fst-italic mt-2">Dicetak otomatis pada: <span id="printDate"></span></p>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4 animate-fade-in">
+    <div>
+        <h2 class="fw-bold text-dark">Riwayat Transaksi</h2>
+        <p class="text-muted">Kelola semua pemasukan dan pengeluaran Anda.</p>
+    </div>
+    <a href="{{ url_for('tambah_transaksi') }}" class="btn btn-primary shadow-sm px-4 py-2" style="border-radius: 10px;">
+        <i class="fas fa-plus me-2"></i>Tambah Baru
+    </a>
+</div>
+
+<div class="card filter-card mb-4 animate-fade-in">
+    <div class="card-body p-4">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label text-muted small fw-bold">DARI TANGGAL</label>
+                <div class="input-wrapper">
+                    <input type="date" name="start_date" class="form-control" value="{{ request.args.get('start_date') }}">
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label text-muted small fw-bold">SAMPAI TANGGAL</label>
+                <div class="input-wrapper">
+                    <input type="date" name="end_date" class="form-control" value="{{ request.args.get('end_date') }}">
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label text-muted small fw-bold">CARI KETERANGAN</label>
+                <div class="input-group input-wrapper">
+                    <span class="input-group-text ps-3"><i class="fas fa-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Ketik kata kunci..." value="{{ request.args.get('search', '') }}">
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-dark fw-bold py-2 flex-grow-1" style="border-radius: 10px;" title="Terapkan Filter">
+                        <i class="fas fa-filter"></i>
+                    </button>
+                    
+                    <button type="button" onclick="window.print()" class="btn btn-outline-secondary fw-bold py-2" style="border-radius: 10px;" title="Cetak Laporan">
+                        <i class="fas fa-print"></i>
+                    </button>
+                    
+                    <a href="{{ url_for('export_csv') }}" class="btn btn-success fw-bold py-2" style="border-radius: 10px;" title="Download Excel">
+                        <i class="fas fa-file-excel"></i>
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card table-card animate-fade-in">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Tanggal</th>
+                        <th>Kategori</th>
+                        <th>Keterangan</th>
+                        <th>Tipe</th>
+                        <th class="text-end">Jumlah</th>
+                        <th class="text-center pe-4">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transaksi %}
+                    <tr>
+                        <td class="ps-4 text-nowrap fw-bold">{{ t.tanggal.strftime('%d-%m-%Y') }}</td>
+                        
+                        <td><span class="fw-bold text-dark">{{ t.nama_kategori }}</span></td>
+                        <td class="text-muted">{{ t.keterangan }}</td>
+                        <td>
+                            <span class="{{ 'badge-pemasukan' if t.tipe == 'pemasukan' else 'badge-pengeluaran' }}">
+                                {{ t.tipe | capitalize }}
+                            </span>
+                        </td>
+                        <td class="text-end {{ 'amount-plus' if t.tipe == 'pemasukan' else 'amount-minus' }}">
+                            {{ "+" if t.tipe == 'pemasukan' else "-" }} Rp {{ "{:,.0f}".format(t.jumlah) }}
+                        </td>
+                        <td class="text-center pe-4 text-nowrap">
+                            <button class="btn btn-action btn-light text-primary me-1" 
+                                    data-bs-toggle="modal" data-bs-target="#editModal"
+                                    data-id="{{ t.id }}" 
+                                    data-tanggal="{{ t.tanggal }}" 
+                                    data-jumlah="{{ t.jumlah }}" data-keterangan="{{ t.keterangan }}"
+                                    data-kategori="{{ t.kategori_id }}" data-tipe="{{ t.tipe }}"
+                                    title="Edit">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            
+                            <a href="{{ url_for('hapus_transaksi', id=t.id) }}" 
+                               class="btn btn-action btn-light text-danger" 
+                               onclick="return confirm('Hapus data ini?')" title="Hapus">
+                                <i class="fas fa-trash-alt"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-inbox fa-3x mb-3 opacity-25"></i>
+                            <p class="text-muted fw-bold">Belum ada data transaksi.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold text-dark"><i class="fas fa-edit text-primary me-2"></i>Edit Transaksi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editForm" method="POST" action="">
+                <div class="modal-body p-4" id="modalBodyContainer">
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted mb-2">TIPE TRANSAKSI</label>
+                        <div class="d-flex modal-type-selector gap-2">
+                            <input type="radio" class="btn-check" name="tipe" id="modalTipeMasuk" value="pemasukan" onchange="updateModalTheme()">
+                            <label class="btn btn-outline-success flex-fill rounded-3" for="modalTipeMasuk"><i class="fas fa-arrow-down me-1"></i> Pemasukan</label>
+                            <input type="radio" class="btn-check" name="tipe" id="modalTipeKeluar" value="pengeluaran" onchange="updateModalTheme()">
+                            <label class="btn btn-outline-danger flex-fill rounded-3" for="modalTipeKeluar"><i class="fas fa-arrow-up me-1"></i> Pengeluaran</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">TANGGAL</label>
+                        <div class="input-group input-wrapper">
+                            <span class="input-group-text ps-3"><i class="fas fa-calendar-alt"></i></span>
+                            <input type="date" name="tanggal" id="edit_tanggal" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">KATEGORI</label>
+                        <div class="input-group input-wrapper">
+                            <span class="input-group-text ps-3"><i class="fas fa-tag"></i></span>
+                            <select name="kategori_id" id="edit_kategori" class="form-select" required>
+                                {% for k in kategori %}
+                                    <option value="{{ k.id }}" data-tipe="{{ k.tipe }}">{{ k.nama_kategori }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">NOMINAL (Rp)</label>
+                        <div class="input-group input-wrapper">
+                            <span class="input-group-text ps-3 fw-bold" style="font-size: 0.9rem;">Rp</span>
+                            <input type="number" name="jumlah" id="edit_jumlah" class="form-control fw-bold" required>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-muted">KETERANGAN / TYPO</label>
+                        <div class="input-group input-wrapper">
+                            <span class="input-group-text ps-3"><i class="fas fa-pen"></i></span>
+                            <textarea name="keterangan" id="edit_keterangan" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 p-3">
+                    <button type="button" class="btn btn-light text-muted fw-bold" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4 btn-save-modal rounded-3">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // --- 1. SCRIPT UNTUK FITUR PRINT (BARU) ---
+    document.addEventListener("DOMContentLoaded", function() {
+        const today = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        // Ini biar tanggalnya muncul Bahasa Indonesia
+        const dateString = today.toLocaleDateString('id-ID', options);
+        
+        const printDateElem = document.getElementById('printDate');
+        if(printDateElem) printDateElem.innerText = dateString;
+    });
+
+    // --- 2. SCRIPT UNTUK MODAL EDIT (FITUR LAMA) ---
+    const editModal = document.getElementById('editModal');
+    editModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        
+        // Isi Data ke Form
+        document.getElementById('edit_tanggal').value = button.getAttribute('data-tanggal');
+        document.getElementById('edit_jumlah').value = Math.round(button.getAttribute('data-jumlah'));
+        document.getElementById('edit_keterangan').value = button.getAttribute('data-keterangan');
+        
+        const tipe = button.getAttribute('data-tipe');
+        if (tipe === 'pemasukan') document.getElementById('modalTipeMasuk').checked = true;
+        else document.getElementById('modalTipeKeluar').checked = true;
+
+        document.getElementById('editForm').action = '/transaksi/edit/' + button.getAttribute('data-id');
+
+        updateModalTheme();
+        filterEditKategori();
+
+        setTimeout(() => {
+            document.getElementById('edit_kategori').value = button.getAttribute('data-kategori');
+        }, 50);
+    });
+
+    function updateModalTheme() {
+        const isExpense = document.getElementById('modalTipeKeluar').checked;
+        const modalBody = document.getElementById('modalBodyContainer');
+        modalBody.classList.remove('theme-income', 'theme-expense');
+
+        if (isExpense) modalBody.classList.add('theme-expense');
+        else modalBody.classList.add('theme-income');
+        
+        filterEditKategori();
+    }
+
+    function filterEditKategori() {
+        const isExpense = document.getElementById('modalTipeKeluar').checked;
+        const tipe = isExpense ? 'pengeluaran' : 'pemasukan';
+        const options = document.getElementById('edit_kategori').options;
+        let firstVisible = null;
+        
+        document.getElementById('edit_kategori').value = "";
+        for (let i = 0; i < options.length; i++) {
+            const opt = options[i];
+            const dataTipe = opt.getAttribute('data-tipe');
+            if (dataTipe && dataTipe !== tipe) opt.style.display = 'none';
+            else {
+                opt.style.display = 'block';
+                if (!firstVisible) firstVisible = opt.value;
+            }
+        }
+        if (firstVisible) document.getElementById('edit_kategori').value = firstVisible;
+    }
+</script>
+{% endblock %}

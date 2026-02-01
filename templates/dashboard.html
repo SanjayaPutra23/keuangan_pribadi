@@ -1,0 +1,374 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* --- CUSTOM CSS DASHBOARD --- */
+    
+    /* Animasi Fade In */
+    .animate-fade-in { animation: fadeIn 0.8s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Style Card Statistik */
+    .card-stat {
+        border: none; border-radius: 15px; position: relative; overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05); color: white;
+    }
+    .card-stat:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0,0,0,0.2); }
+
+    /* Gradient Colors */
+    .bg-gradient-pemasukan { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+    .bg-gradient-pengeluaran { background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); }
+    .bg-gradient-saldo { background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%); }
+    .bg-gradient-transaksi { background: linear-gradient(135deg, #373b44 0%, #4286f4 100%); }
+
+    /* Warna Rapor Keuangan */
+    .bg-gradient-success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+    .bg-gradient-warning { background: linear-gradient(135deg, #f2994a 0%, #f2c94c 100%); }
+    .bg-gradient-danger { background: linear-gradient(135deg, #cb2d3e 0%, #ef473a 100%); }
+    .bg-gradient-primary { background: linear-gradient(135deg, #2980b9 0%, #6dd5fa 100%); }
+    .bg-gradient-secondary { background: linear-gradient(135deg, #606c88 0%, #3f4c6b 100%); }
+    .bg-gradient-info { background: linear-gradient(135deg, #1f4037 0%, #99f2c8 100%); }
+
+    /* Icon Background */
+    .card-stat .icon-bg {
+        position: absolute; right: 15px; bottom: 5px; font-size: 5rem;
+        opacity: 0.15; transform: rotate(-10deg); transition: transform 0.3s;
+    }
+    .card-stat:hover .icon-bg { transform: rotate(0deg) scale(1.1); }
+
+    /* Container Grafik */
+    .chart-card {
+        border: none; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        background: white; transition: 0.3s;
+    }
+    .chart-card:hover { box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+
+    /* Custom Tabs */
+    .nav-pills .nav-link.active { background-color: #373b44; }
+
+    /* Tombol Privacy */
+    .btn-privacy {
+        border: none; background: transparent; color: #6c757d;
+        font-size: 1.2rem; transition: 0.3s; cursor: pointer;
+    }
+    .btn-privacy:hover { color: #343a40; transform: scale(1.1); }
+</style>
+
+<div class="animate-fade-in">
+    
+    <div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 d-flex align-items-center alert-dismissible fade show" role="alert">
+        <div class="me-3 fs-4 text-info"><i class="fas fa-lightbulb"></i></div>
+        <div>
+            <strong class="d-block text-dark">Tips Keuangan Hari Ini:</strong>
+            <small class="text-muted fst-italic">"{{ daily_tip }}"</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex align-items-center">
+            <div>
+                <h2 class="fw-bold text-dark m-0">Dashboard Ringkasan</h2>
+                <p class="text-muted m-0">Pantau kesehatan finansial Anda tahun ini.</p>
+            </div>
+            <button class="btn-privacy ms-3" id="btnPrivacy" onclick="togglePrivacy()" title="Sembunyikan Saldo">
+                <i class="fas fa-eye" id="iconPrivacy"></i>
+            </button>
+        </div>
+
+        <form action="" method="get" class="d-flex bg-white p-1 rounded shadow-sm">
+            <select name="year" class="form-select border-0 fw-bold text-primary" style="cursor: pointer;" onchange="this.form.submit()">
+                {% for y in range(2023, 2028) %}
+                <option value="{{ y }}" {% if y|string == year|string %}selected{% endif %}>Tahun {{ y }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-5 mb-3 mb-md-0">
+            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden text-white bg-gradient-{{ health_color }}" style="min-height: 200px;">
+                <i class="fas fa-stethoscope position-absolute" style="font-size: 8rem; opacity: 0.1; right: -20px; bottom: -20px;"></i>
+                <div class="card-body p-4 position-relative d-flex flex-column justify-content-between">
+                    <div>
+                        <h6 class="text-uppercase mb-1 opacity-75 fw-bold">Kesehatan Finansial</h6>
+                        <h2 class="fw-bold mb-0">Rapor: <span style="font-size: 2.5rem;">{{ health_score }}</span></h2>
+                    </div>
+                    <div class="mt-3">
+                        <p class="mb-0 fw-bold"><i class="fas {{ 'fa-check-circle' if health_color == 'success' else 'fa-exclamation-triangle' }} me-2"></i> {{ health_msg }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 pt-4 px-4">
+                    <h6 class="fw-bold text-dark m-0"><i class="fas fa-trophy text-warning me-2"></i>Pencapaian Kamu</h6>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    {% if badges %}
+                        <div class="d-flex flex-wrap gap-3">
+                            {% for badge in badges %}
+                            <div class="d-flex align-items-center p-2 border rounded-3 bg-light shadow-sm" style="min-width: 180px; flex: 1;">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center me-3 text-white bg-{{ badge.color }}" style="width: 45px; height: 45px; font-size: 1.2rem;">
+                                    <i class="fas {{ badge.icon }}"></i>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.9rem;">{{ badge.title }}</h6>
+                                    <small class="text-muted" style="font-size: 0.7rem;">{{ badge.desc }}</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted opacity-75">
+                            <i class="fas fa-medal fa-3x mb-2"></i>
+                            <p class="small m-0">Ayo catat transaksi & menabung untuk dapat medali!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card card-stat bg-gradient-pemasukan h-100">
+                <div class="card-body p-4">
+                    <h6 class="text-uppercase mb-2 opacity-75 fw-bold">Total Pemasukan</h6>
+                    <h3 class="fw-bold mb-0 privacy-value" data-original="Rp {{ '{:,.0f}'.format(pemasukan) }}">Rp {{ "{:,.0f}".format(pemasukan) }}</h3>
+                    <i class="fas fa-arrow-up icon-bg"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-stat bg-gradient-pengeluaran h-100">
+                <div class="card-body p-4">
+                    <h6 class="text-uppercase mb-2 opacity-75 fw-bold">Total Pengeluaran</h6>
+                    <h3 class="fw-bold mb-0 privacy-value" data-original="Rp {{ '{:,.0f}'.format(pengeluaran) }}">Rp {{ "{:,.0f}".format(pengeluaran) }}</h3>
+                    <i class="fas fa-arrow-down icon-bg"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-stat bg-gradient-saldo h-100">
+                <div class="card-body p-4">
+                    <h6 class="text-uppercase mb-2 opacity-75 fw-bold">Sisa Saldo</h6>
+                    <h3 class="fw-bold mb-0 privacy-value" data-original="Rp {{ '{:,.0f}'.format(saldo) }}">Rp {{ "{:,.0f}".format(saldo) }}</h3>
+                    <i class="fas fa-wallet icon-bg"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-stat bg-gradient-transaksi h-100">
+                <div class="card-body p-4">
+                    <h6 class="text-uppercase mb-2 opacity-75 fw-bold">Total Transaksi</h6>
+                    <h3 class="fw-bold mb-0">{{ total_transaksi }} <span class="fs-6 fw-normal">Data</span></h3>
+                    <i class="fas fa-receipt icon-bg"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4 mb-lg-0">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold text-dark m-0"><i class="fas fa-tasks text-warning me-2"></i>Kontrol Anggaran</h5>
+                    <a href="{{ url_for('anggaran') }}" class="btn btn-sm btn-light text-muted rounded-pill px-3"><i class="fas fa-cog"></i></a>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    {% if budget_monitoring %}
+                        <div style="max-height: 300px; overflow-y: auto; padding-right: 5px;">
+                            {% for b in budget_monitoring %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="fw-bold text-dark small">{{ b.nama_kategori }}</span>
+                                    <small class="text-muted">{{ "{:.0f}".format(b.persen) }}%</small>
+                                </div>
+                                {% set color_class = 'bg-success' %}
+                                {% if b.persen >= 100 %} {% set color_class = 'bg-danger' %}
+                                {% elif b.persen >= 75 %} {% set color_class = 'bg-warning' %} {% endif %}
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar {{ color_class }}" style="width: {{ b.persen if b.persen <= 100 else 100 }}%;"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1">
+                                    <small class="text-muted privacy-value" data-original="Pakai: {{ '{:,.0f}'.format(b.terpakai) }}" style="font-size: 0.7rem;">Pakai: {{ "{:,.0f}".format(b.terpakai) }}</small>
+                                    <small class="text-muted" style="font-size: 0.7rem;">Max: {{ "{:,.0f}".format(b.budget_limit) }}</small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5 text-muted"><p class="small">Belum ada budget yang diset.</p></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold text-dark m-0"><i class="fas fa-bullseye text-primary me-2"></i>Target Tabungan</h5>
+                    <a href="{{ url_for('tabungan') }}" class="btn btn-sm btn-light text-muted rounded-pill px-3"><i class="fas fa-plus"></i></a>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    {% if savings_goals %}
+                        <div style="max-height: 300px; overflow-y: auto; padding-right: 5px;">
+                            {% for g in savings_goals %}
+                            <div class="p-3 border rounded-3 bg-light mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div><h6 class="fw-bold text-dark mb-0">{{ g.nama_tujuan }}</h6><small class="text-muted" style="font-size: 0.75rem;">Target: Rp {{ "{:,.0f}".format(g.target_rupiah) }}</small></div>
+                                    <span class="badge bg-primary rounded-pill">{{ "{:.0f}".format(g.persen) }}%</span>
+                                </div>
+                                <div class="progress" style="height: 8px; background: #e9ecef;">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: {{ g.persen }}%"></div>
+                                </div>
+                                <div class="mt-2 text-end">
+                                    <small class="fw-bold text-success privacy-value" data-original="Terkumpul: Rp {{ '{:,.0f}'.format(g.terkumpul) }}" style="font-size: 0.8rem;">
+                                        Terkumpul: Rp {{ "{:,.0f}".format(g.terkumpul) }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5 text-muted"><p class="small">Belum ada target tabungan.</p></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card chart-card h-100">
+                <div class="card-header bg-transparent border-0 pt-4 px-4"><h5 class="fw-bold text-dark"><i class="fas fa-chart-line text-primary me-2"></i>Arus Kas Bulanan</h5></div>
+                <div class="card-body px-4 pb-4"><canvas id="lineChart" style="height: 350px;"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card chart-card h-100">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold text-dark m-0">Kategori</h6>
+                    <ul class="nav nav-pills card-header-pills" id="chartTab" role="tablist">
+                        <li class="nav-item"><button class="nav-link active btn-sm py-0 px-2 small" id="keluar-tab" data-bs-toggle="tab" data-bs-target="#tab-keluar">Keluar</button></li>
+                        <li class="nav-item"><button class="nav-link btn-sm py-0 px-2 small" id="masuk-tab" data-bs-toggle="tab" data-bs-target="#tab-masuk">Masuk</button></li>
+                    </ul>
+                </div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    <div class="tab-content w-100" id="chartTabContent">
+                        <div class="tab-pane fade show active" id="tab-keluar"><div style="height: 200px;"><canvas id="chartKeluar"></canvas></div></div>
+                        <div class="tab-pane fade" id="tab-masuk"><div style="height: 200px;"><canvas id="chartMasuk"></canvas></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card chart-card h-100">
+                <div class="card-header bg-transparent border-0 pt-4 px-4"><h6 class="fw-bold text-dark m-0">Komposisi Tabungan</h6></div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    {% if chart_tabungan %}
+                        <div style="height: 200px; width: 100%;"><canvas id="chartTabungan"></canvas></div>
+                    {% else %}
+                        <p class="text-muted small">Belum ada dana terkumpul.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card chart-card h-100">
+                <div class="card-header bg-transparent border-0 pt-4 px-4"><h6 class="fw-bold text-dark m-0">Status Hutang</h6></div>
+                <div class="card-body d-flex justify-content-center align-items-center">
+                    {% if chart_hutang %}
+                        <div style="height: 200px; width: 100%;"><canvas id="chartHutang"></canvas></div>
+                    {% else %}
+                        <p class="text-muted small">Bersih! Tidak ada tanggungan.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // --- 1. LOGIKA SENSOR PRIVASI ---
+    function togglePrivacy() {
+        let isHidden = localStorage.getItem('privacyMode') === 'true';
+        isHidden = !isHidden;
+        localStorage.setItem('privacyMode', isHidden);
+        updatePrivacyUI(isHidden);
+    }
+    function updatePrivacyUI(hide) {
+        document.querySelectorAll('.privacy-value').forEach(el => {
+            el.innerText = hide ? 'Rp ••••••••' : el.getAttribute('data-original');
+            el.style.opacity = hide ? '0.7' : '1';
+        });
+        const icon = document.getElementById('iconPrivacy');
+        if(hide) { icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); }
+        else { icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); }
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        updatePrivacyUI(localStorage.getItem('privacyMode') === 'true');
+    });
+
+    // --- 2. DATA DARI PYTHON ---
+    const cashflowData = {{ cashflow | tojson }};
+    const dataKeluar = {{ distribusi_keluar | tojson }};
+    const dataMasuk = {{ distribusi_masuk | tojson }};
+    const dataTabungan = {{ chart_tabungan | tojson }};
+    const dataHutang = {{ chart_hutang | tojson }};
+
+    // --- 3. CHART UTAMA (LINE) ---
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    let incomeData = new Array(12).fill(0), expenseData = new Array(12).fill(0);
+    cashflowData.forEach(d => { incomeData[d.bulan-1] = d.masuk; expenseData[d.bulan-1] = d.keluar; });
+
+    new Chart(document.getElementById('lineChart'), {
+        type: 'line',
+        data: {
+            labels: months,
+            datasets: [
+                { label: 'Masuk', data: incomeData, borderColor: '#11998e', backgroundColor: 'rgba(17, 153, 142, 0.1)', fill: true, tension: 0.4 },
+                { label: 'Keluar', data: expenseData, borderColor: '#ff416c', backgroundColor: 'rgba(255, 65, 108, 0.1)', fill: true, tension: 0.4 }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { grid: { borderDash: [5, 5] }, ticks: { callback: v => 'Rp ' + (v/1000) + 'k' } } } }
+    });
+
+    // --- 4. FUNGSI DONUT CHART ---
+    function createDoughnut(id, labels, data, colors) {
+        const ctx = document.getElementById(id);
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: labels, datasets: [{ data: data, backgroundColor: colors, borderWidth: 0, hoverOffset: 10 }] },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'right', labels: { boxWidth: 8, font: { size: 9 } } } } }
+            });
+        }
+    }
+
+    if (dataKeluar.length) createDoughnut('chartKeluar', dataKeluar.map(d=>d.nama_kategori), dataKeluar.map(d=>d.total), ['#ff416c', '#ff4b2b', '#FF9966', '#8E2DE2', '#F7B733']);
+    if (dataMasuk.length) createDoughnut('chartMasuk', dataMasuk.map(d=>d.nama_kategori), dataMasuk.map(d=>d.total), ['#11998e', '#38ef7d', '#00b09b', '#96c93d', '#4286f4']);
+
+    if (dataTabungan && dataTabungan.length) {
+        createDoughnut('chartTabungan', dataTabungan.map(d=>d.nama_tujuan), dataTabungan.map(d=>d.terkumpul), ['#3498db', '#9b59b6', '#1abc9c', '#f1c40f', '#e67e22']);
+    }
+
+    if (dataHutang && dataHutang.length) {
+        const labels = dataHutang.map(d => d.tipe.toUpperCase());
+        const values = dataHutang.map(d => d.sisa);
+        const colors = labels.map(l => l === 'HUTANG' ? '#e74c3c' : '#2ecc71');
+        createDoughnut('chartHutang', labels, values, colors);
+    }
+</script>
+{% endblock %}

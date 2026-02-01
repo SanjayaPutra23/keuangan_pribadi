@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Keuangan Pribadi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --sidebar-width: 250px; --sidebar-width-collapsed: 80px; }
+        body { min-height: 100vh; background-color: #f4f6f9; overflow-x: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* SIDEBAR STYLES */
+        .sidebar { height: 100vh; position: fixed; top: 0; left: 0; width: var(--sidebar-width); background-color: #212529; transition: all 0.3s ease; z-index: 1000; display: flex; flex-direction: column; white-space: nowrap; overflow: hidden; }
+        .sidebar a { padding: 15px 25px; text-decoration: none; font-size: 1rem; color: #bdc3c7; display: flex; align-items: center; transition: 0.3s; height: 55px; }
+        .sidebar a i { min-width: 30px; font-size: 1.2rem; text-align: center; }
+        .sidebar a span { margin-left: 10px; opacity: 1; transition: opacity 0.3s; }
+        .sidebar a:hover, .sidebar a.active { color: #fff; background-color: #343a40; border-left: 4px solid #0d6efd; }
+        .sidebar.collapsed { width: var(--sidebar-width-collapsed); }
+        .sidebar.collapsed a span, .sidebar.collapsed .brand-text { opacity: 0; width: 0; display: none; }
+        .sidebar.collapsed .sidebar-header { justify-content: center; padding: 0; }
+        
+        /* CONTENT STYLES */
+        .content { margin-left: var(--sidebar-width); padding: 20px; width: calc(100% - var(--sidebar-width)); transition: all 0.3s ease; }
+        .content.collapsed { margin-left: var(--sidebar-width-collapsed); width: calc(100% - var(--sidebar-width-collapsed)); }
+        
+        #toggleSidebar { border: none; background: transparent; color: white; font-size: 1.2rem; cursor: pointer; margin-right: 10px; }
+        
+        @media (max-width: 768px) {
+            .sidebar { margin-left: -250px; }
+            .content { margin-left: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar d-flex flex-column shadow" id="sidebar">
+        <div class="d-flex align-items-center justify-content-between px-3 py-4 sidebar-header" style="height: 70px;">
+            <div class="d-flex align-items-center text-white overflow-hidden brand-text">
+                <div style="width: 35px; height: 35px; border-radius: 50%; overflow: hidden; margin-right: 10px; border: 2px solid rgba(255,255,255,0.2); background: #0d6efd;">
+                    {% if session.get('profile_pic') %}
+                        <img src="{{ url_for('static', filename='uploads/' + session['profile_pic']) }}" style="width: 100%; height: 100%; object-fit: cover;">
+                    {% else %}
+                        <div class="d-flex align-items-center justify-content-center w-100 h-100">
+                            <i class="fas fa-user text-white" style="font-size: 0.8rem;"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <h5 class="m-0 fw-bold" style="font-size: 1rem;">{{ session['username'] }}</h5>
+            </div>
+            <button id="toggleSidebar"><i class="fas fa-bars"></i></button>
+        </div>
+
+        <hr class="text-secondary mx-3 mt-0">
+
+        <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+            <i class="fas fa-chart-line"></i> <span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('transaksi') }}" class="{{ 'active' if 'transaksi' in request.endpoint else '' }}">
+            <i class="fas fa-wallet"></i> <span>Transaksi</span>
+        </a>
+        <a href="{{ url_for('kategori') }}" class="{{ 'active' if request.endpoint == 'kategori' else '' }}">
+            <i class="fas fa-tags"></i> <span>Kategori</span>
+        </a>
+        <a href="{{ url_for('anggaran') }}" class="{{ 'active' if request.endpoint == 'anggaran' else '' }}">
+            <i class="fas fa-bullseye"></i> <span>Anggaran</span>
+        </a>
+        <a href="{{ url_for('tabungan') }}" class="{{ 'active' if request.endpoint == 'tabungan' else '' }}">
+            <i class="fas fa-piggy-bank"></i> <span>Tabungan</span>
+        </a>
+        <a href="{{ url_for('kalender') }}" class="{{ 'active' if request.endpoint == 'kalender' else '' }}">
+            <i class="fas fa-calendar-alt"></i> <span>Kalender</span>
+        </a>
+        <a href="{{ url_for('hutang') }}" class="{{ 'active' if request.endpoint == 'hutang' else '' }}">
+            <i class="fas fa-hand-holding-usd"></i> <span>Hutang</span>
+        </a>
+        <a href="{{ url_for('langganan') }}" class="{{ 'active' if request.endpoint == 'langganan' else '' }}">
+            <i class="fas fa-file-invoice-dollar"></i> <span>Langganan</span>
+        </a>
+        <a href="{{ url_for('kalkulator') }}" class="{{ 'active' if request.endpoint == 'kalkulator' else '' }}">
+            <i class="fas fa-calculator"></i> <span>Kalkulator</span>
+        </a>
+        <a href="{{ url_for('profil') }}" class="{{ 'active' if request.endpoint == 'profil' else '' }}">
+            <i class="fas fa-user-cog"></i> <span>Profil Akun</span>
+        </a>      
+        <div class="mt-auto">
+            <a href="{{ url_for('logout') }}" class="text-danger">
+                <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="content" id="mainContent">
+        <div class="container-fluid">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const content = document.getElementById('mainContent');
+        const toggleBtn = document.getElementById('toggleSidebar');
+
+        if (localStorage.getItem('sidebar-collapsed') === 'true') {
+            sidebar.classList.add('collapsed');
+            content.classList.add('collapsed');
+        }
+
+        toggleBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            content.classList.toggle('collapsed');
+            localStorage.setItem('sidebar-collapsed', sidebar.classList.contains('collapsed'));
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
